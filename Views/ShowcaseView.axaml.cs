@@ -27,6 +27,12 @@ public partial class ShowcaseView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        Classes.Set("narrow", e.NewSize.Width < 920);
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape && DataContext is ShowcaseViewModel { SelectedGame: not null } showcase)

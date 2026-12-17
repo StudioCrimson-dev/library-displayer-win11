@@ -29,8 +29,9 @@ public sealed partial class SteamWebApi(HttpMessageHandler? handler = null)
     private const string ArtRoot = "https://shared.cloudflare.steamstatic.com/store_item_assets/";
     private const int BatchSize = 50;
 
-    // Steam content descriptors: 3 = adult only sexual content, 4 = frequent nudity or sexual content.
+    // Steam content descriptors: 1 = some nudity or sexual content, 3 = adult only sexual content, 4 = frequent nudity or sexual content.
     private static readonly int[] AdultDescriptors = [3, 4];
+    private static readonly int[] SuggestiveDescriptors = [1, 3, 4];
 
     private static readonly string DetailsFile = Path.Combine(AppPaths.Cache, "games.json");
     private static readonly string ArtFolder = Path.Combine(AppPaths.Cache, "art");
@@ -53,7 +54,14 @@ public sealed partial class SteamWebApi(HttpMessageHandler? handler = null)
                 {
                     ids = batch.Select(id => new { appid = id }),
                     context = new { language = "english", country_code = "US" },
-                    data_request = new { include_assets = true, include_basic_info = true },
+                    data_request = new
+                    {
+                        include_assets = true,
+                        include_basic_info = true,
+                        include_release = true,
+                        include_reviews = true,
+                        include_tag_count = 15,
+                    },
                 });
                 using var json = await GetJsonAsync("IStoreBrowseService/GetItems/v1/", input, null, ct);
                 if (!json.RootElement.GetProperty("response").TryGetProperty("store_items", out var items))
@@ -132,14 +140,13 @@ public sealed partial class SteamWebApi(HttpMessageHandler? handler = null)
         ulong steamId, string apiKey, IReadOnlyCollection<uint> appIds, IReadOnlySet<uint> ownedAppIds,
         Action<uint, Achievements> found, CancellationToken ct)
     {
-        var file = Path.Combine(AppPaths.Cache, $"achievements-{steamId}.json");
-        var saved = LoadSaved<Dictionary<uint, Achievements>>(file) ?? [];
+        var saved = GetSavedAchievements(steamId);
         var loaded = await Task.WhenAll(appIds.Select(LoadOneAsync));
 
         foreach (var (appId, achievements) in loaded)
             if (achievements is not null)
                 saved[appId] = achievements;
-        Save(file, saved);
+        Save(AchievementsFile(steamId), saved);
 
         async Task<(uint, Achievements?)> LoadOneAsync(uint appId)
         {
@@ -167,6 +174,13 @@ public sealed partial class SteamWebApi(HttpMessageHandler? handler = null)
             }
         }
     }
+
+    /// <returns>The last known counts, for showing something right away.</returns>
+    public Dictionary<uint, Achievements> GetSavedAchievements(ulong steamId) =>
+        LoadSaved<Dictionary<uint, Achievements>>(AchievementsFile(steamId)) ?? [];
+
+    private static string AchievementsFile(ulong steamId) =>
+        Path.Combine(AppPaths.Cache, $"achievements-{steamId}.json");
 
     private static async Task<Achievements?> TryAsync(Func<Task<Achievements?>> load, CancellationToken ct)
     {
@@ -277,11 +291,11 @@ public sealed partial class SteamWebApi(HttpMessageHandler? handler = null)
 
         item.TryGetProperty("basic_info", out var info);
         item.TryGetProperty("assets", out var assets);
+        var reviews = Child(Child(item, "reviews"), "summary_filtered");
         var developers = Child(info, "developers") is { ValueKind: JsonValueKind.Array } list
             ? string.Join(", ", list.EnumerateArray().Select(d => Text(d, "name")).Where(d => d.Length > 0))
             : "";
-        var isAdult = Child(item, "content_descriptorids") is { ValueKind: JsonValueKind.Array } descriptors
-            && descriptors.EnumerateArray().Any(d => AdultDescriptors.Contains(d.GetInt32()));
+        var descriptors = Numbers(Child(item, "content_descriptorids"));
 
         return new Game(
             appId.GetUInt32(),
@@ -290,8 +304,25 @@ public sealed partial class SteamWebApi(HttpMessageHandler? handler = null)
             developers,
             ArtUrl(assets, "library_capsule_2x") ?? ArtUrl(assets, "library_capsule"),
             ArtUrl(assets, "header"),
-            isAdult);
+            descriptors.Overlaps(AdultDescriptors),
+            ArtUrl(assets, "library_hero"),
+            Number(Child(item, "release"), "steam_release_date") is > 0 and { } released
+                ? DateTimeOffset.FromUnixTimeSeconds(released)
+                : null,
+            (int?)Number(reviews, "review_score") is > 0 and { } score ? score : null,
+            (int?)Number(reviews, "percent_positive"),
+            StoreCatalog.GenresFor(Numbers(Child(item, "tags"), "tagid")),
+            StoreCatalog.ModesFor(Numbers(Child(Child(item, "categories"), "supported_player_categoryids"))),
+            descriptors.Overlaps(SuggestiveDescriptors));
     }
+
+    private static long? Number(JsonElement element, string property) =>
+        Child(element, property) is { ValueKind: JsonValueKind.Number } child ? child.GetInt64() : null;
+
+    private static HashSet<int> Numbers(JsonElement list, string? property = null) =>
+        list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(e => (property is null ? e : e.GetProperty(property)).GetInt32()).ToHashSet()
+            : [];
 
     private static string? ArtUrl(JsonElement assets, string kind)
     {

@@ -30,6 +30,10 @@ The app isn't code-signed yet, so the first time you run it, Windows SmartScreen
 **Dark mode** switches the colors, and the app remembers it. Light mode is easier to read on a projector
 in a lit room.
 
+Sort by achievements, completion, playtime, reviews or release date, and filter by progress, genre
+or number of players. Untick **Group by collection** to rank everything on one shelf. The banner shows
+the top game for the current sort, and never one that Steam marks for nudity or sexual content.
+
 Select a game to read about it, or to hide it.
 
 ## Where your data is kept

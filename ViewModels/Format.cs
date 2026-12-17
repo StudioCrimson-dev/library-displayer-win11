@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using LibraryDisplayer.Models;
 
 namespace LibraryDisplayer.ViewModels;
@@ -16,6 +17,19 @@ public static class Format
             { } unlocked when unlocked >= achievements.Total => $"All {total}",
             { } unlocked => $"{unlocked} of {total}",
         };
+    }
+
+    public static string Players(PlayerModes modes)
+    {
+        (PlayerModes Mode, string Text)[] names =
+        [
+            (PlayerModes.SinglePlayer, "Single-player"),
+            (PlayerModes.Multiplayer, "multiplayer"),
+            (PlayerModes.CoOp, "co-op"),
+            (PlayerModes.SameScreen, "same screen"),
+        ];
+        var text = string.Join(", ", names.Where(n => modes.HasFlag(n.Mode)).Select(n => n.Text));
+        return text.Length > 0 ? char.ToUpperInvariant(text[0]) + text[1..] : "";
     }
 
     public static string Playtime(int minutes) => minutes switch

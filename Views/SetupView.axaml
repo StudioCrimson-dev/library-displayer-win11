@@ -33,7 +33,7 @@
                     <Button Classes="action" Content="Try again" Command="{Binding LoadCollectionsCommand}" />
                 </StackPanel>
 
-                <Border Background="{DynamicResource Paper}" CornerRadius="4" Padding="16,8"
+                <Border Classes="card" Padding="20,10"
                         IsVisible="{Binding Collections.Count}">
                     <ItemsControl ItemsSource="{Binding Collections}">
                         <ItemsControl.ItemTemplate>
@@ -52,36 +52,42 @@
                     </ItemsControl>
                 </Border>
 
-                <StackPanel Spacing="4">
-                    <CheckBox IsChecked="{Binding ShowWishlist}" FontWeight="Medium" Content="Display wishlist" />
-                    <TextBlock Classes="soft" TextWrapping="Wrap" Margin="28,0,0,0"
-                               Text="Adds a shelf with every game on your Steam wishlist." />
-                </StackPanel>
+                <Border Classes="card" Padding="20,18">
+                    <StackPanel Spacing="20">
+                        <StackPanel Spacing="4">
+                            <CheckBox IsChecked="{Binding ShowWishlist}" FontWeight="Medium" Content="Display wishlist" />
+                            <TextBlock Classes="soft" TextWrapping="Wrap" Margin="28,0,0,0"
+                                       Text="Adds a shelf with every game on your Steam wishlist." />
+                        </StackPanel>
 
-                <StackPanel Spacing="4">
-                    <CheckBox IsChecked="{Binding HideAdultGames}" FontWeight="Medium"
-                              Content="Leave out games with adult sexual content" />
-                    <TextBlock Classes="soft" TextWrapping="Wrap" Margin="28,0,0,0"
-                               Text="Uses Steam's own content flags, which can miss some games." />
-                </StackPanel>
+                        <StackPanel Spacing="4">
+                            <CheckBox IsChecked="{Binding HideAdultGames}" FontWeight="Medium"
+                                      Content="Leave out games with adult sexual content" />
+                            <TextBlock Classes="soft" TextWrapping="Wrap" Margin="28,0,0,0"
+                                       Text="Uses Steam's own content flags, which can miss some games." />
+                        </StackPanel>
 
-                <StackPanel Orientation="Horizontal" Spacing="16"
-                            IsVisible="{Binding HiddenGamesText, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="{Binding HiddenGamesText}" VerticalAlignment="Center" />
-                    <Button Classes="action" Content="Stop hiding them" Command="{Binding UnhideGamesCommand}" />
-                </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="16"
+                                    IsVisible="{Binding HiddenGamesText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Text="{Binding HiddenGamesText}" VerticalAlignment="Center" />
+                            <Button Classes="action" Content="Stop hiding them" Command="{Binding UnhideGamesCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
 
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Steam Web API key (optional)" FontWeight="SemiBold" />
-                    <TextBlock Classes="soft" TextWrapping="Wrap"
-                               Text="Adds your playtimes and sorting by most played. The key is saved only on this computer." />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBox Text="{Binding ApiKey}" PasswordChar="•" PlaceholderText="Paste your key"
-                                 AutomationProperties.Name="Steam Web API key" />
-                        <HyperlinkButton Grid.Column="1" Content="Get a key from Steam"
-                                         NavigateUri="https://steamcommunity.com/dev/apikey" />
-                    </Grid>
-                </StackPanel>
+                <Border Classes="card" Padding="20,18">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Steam Web API key (optional)" FontWeight="SemiBold" />
+                        <TextBlock Classes="soft" TextWrapping="Wrap"
+                                   Text="Adds your playtimes and sorting by most played. The key is saved only on this computer." />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBox Text="{Binding ApiKey}" PasswordChar="•" PlaceholderText="Paste your key"
+                                     AutomationProperties.Name="Steam Web API key" />
+                            <HyperlinkButton Grid.Column="1" Content="Get a key from Steam"
+                                             NavigateUri="https://steamcommunity.com/dev/apikey" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

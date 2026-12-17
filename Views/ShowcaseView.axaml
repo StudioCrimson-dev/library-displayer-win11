@@ -5,44 +5,66 @@
              x:DataType="vm:ShowcaseViewModel">
 
     <UserControl.Styles>
+        <!-- Games: boxes standing on a shelf. Pointing at one lifts it. -->
         <Style Selector="Button.game">
             <Setter Property="Width" Value="190" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Top" />
-            <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <Style Selector="Button.game:pointerover /template/ ContentPresenter, Button.game:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Panel.cover">
+        <Style Selector="Border.box">
             <Setter Property="Height" Value="246" />
-            <Setter Property="Margin" Value="13,22,13,0" />
+            <Setter Property="Margin" Value="13,26,13,0" />
+            <Setter Property="CornerRadius" Value="4,4,1,1" />
             <Setter Property="Background" Value="{StaticResource CoverBack}" />
+            <Setter Property="BoxShadow" Value="0 6 14 0 #50081420" />
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
         </Style>
-        <Style Selector="Button.game:pointerover TextBlock.name">
-            <Setter Property="TextDecorations" Value="Underline" />
+        <Style Selector="Button.game:pointerover Border.box, Button.game:focus-visible Border.box">
+            <Setter Property="RenderTransform" Value="translateY(-10px)" />
+            <Setter Property="BoxShadow" Value="0 16 22 0 #60081420" />
         </Style>
         <Style Selector="TextBlock.name">
             <Setter Property="FontFamily" Value="{StaticResource SignFont}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="17" />
         </Style>
-
         <Style Selector="TextBlock.stat">
             <Setter Property="FontSize" Value="15" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+        <Style Selector="ProgressBar.achievements">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource ShelfLabel}" />
+            <Setter Property="Background" Value="{DynamicResource Line}" />
+            <Setter Property="AutomationProperties.Name" Value="Achievements unlocked" />
+        </Style>
 
-        <!-- Larger covers in full screen, so they read from the back of a room. -->
+        <Style Selector="Grid.spotlight">
+            <Setter Property="Height" Value="236" />
+        </Style>
+        <Style Selector="StackPanel.facts > TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style Selector="StackPanel.actions">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+        </Style>
+        <Style Selector=":is(UserControl).narrow StackPanel.actions">
+            <Setter Property="DockPanel.Dock" Value="Bottom" />
+            <Setter Property="Margin" Value="-16,8,0,0" />
+        </Style>
+
+        <!-- Larger in full screen, so it reads from the back of a room. -->
         <Style Selector=":is(UserControl).large Button.game">
             <Setter Property="Width" Value="250" />
         </Style>
-        <Style Selector=":is(UserControl).large Panel.cover">
+        <Style Selector=":is(UserControl).large Border.box">
             <Setter Property="Height" Value="336" />
         </Style>
         <Style Selector=":is(UserControl).large TextBlock.stat">
@@ -51,83 +73,167 @@
         <Style Selector=":is(UserControl).large TextBlock.name">
             <Setter Property="FontSize" Value="22" />
         </Style>
+        <Style Selector=":is(UserControl).large Grid.spotlight">
+            <Setter Property="Height" Value="400" />
+        </Style>
     </UserControl.Styles>
 
     <Panel>
         <Grid RowDefinitions="Auto,Auto,*">
-            <Border Background="{DynamicResource Paper}" Padding="32,14">
-                <WrapPanel ItemSpacing="24" LineSpacing="10">
-                    <TextBlock Classes="title" Text="My Steam games" VerticalAlignment="Center" />
-                    <TextBox Width="240"
-                             VerticalAlignment="Center" Text="{Binding Search}" PlaceholderText="Search games"
-                             AutomationProperties.Name="Search games" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <ToggleButton Content="Most played first" Padding="16,9" FontWeight="Medium"
-                                      IsChecked="{Binding MostPlayedFirst}" IsVisible="{Binding HasPlaytimes}" />
-                        <Button Classes="action" Content="Choose collections" Command="{Binding ChooseCollectionsCommand}" />
-                        <Button Classes="action" Content="Refresh" Command="{Binding RefreshCommand}" />
-                        <Button Classes="action" Content="{Binding Appearance.SwitchText}"
-                                Command="{Binding Appearance.SwitchCommand}" />
-                        <Button Classes="action accent" x:Name="FullScreenButton" Content="Full screen"
-                                Click="OnFullScreenClick" ToolTip.Tip="F11" />
+            <Border Background="{DynamicResource Paper}" Padding="32,14,32,12">
+                <StackPanel Spacing="12">
+                    <DockPanel>
+                        <StackPanel Classes="actions" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <Button Classes="action quiet" Content="Choose collections" Command="{Binding ChooseCollectionsCommand}" />
+                            <Button Classes="action quiet" Content="Refresh" Command="{Binding RefreshCommand}" />
+                            <Button Classes="action quiet" Content="{Binding Appearance.SwitchText}"
+                                    Command="{Binding Appearance.SwitchCommand}" />
+                            <Button Classes="action accent" x:Name="FullScreenButton" Content="Full screen" Margin="8,0,0,0"
+                                    Click="OnFullScreenClick" ToolTip.Tip="F11" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Classes="title" Text="My Steam games" />
+                            <TextBlock Classes="soft" Text="{Binding Summary}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <WrapPanel ItemSpacing="10" LineSpacing="8" DataContext="{Binding Filter}">
+                        <TextBox Width="186" Text="{Binding Search}" PlaceholderText="Search games"
+                                 AutomationProperties.Name="Search games" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Sort by" VerticalAlignment="Center" />
+                            <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding Sort}" Width="198"
+                                      AutomationProperties.Name="Sort by" />
+                        </StackPanel>
+                        <ComboBox ItemsSource="{Binding ProgressOptions}" SelectedItem="{Binding Progress}" Width="196"
+                                  AutomationProperties.Name="Achievement progress" />
+                        <ComboBox ItemsSource="{Binding GenreOptions}" SelectedItem="{Binding Genre}" Width="182"
+                                  AutomationProperties.Name="Genre" />
+                        <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedItem="{Binding Players}" Width="144"
+                                  AutomationProperties.Name="Players" />
+                        <CheckBox IsChecked="{Binding GroupByCollection}" Content="Group by collection" />
+                    </WrapPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Filter.IsFiltering}">
+                        <TextBlock Text="{Binding ResultText, StringFormat='Showing {0}'}" FontWeight="Medium" VerticalAlignment="Center" />
+                        <Button Classes="action" Content="Clear filters" Padding="12,5" Command="{Binding Filter.ClearFiltersCommand}" />
                     </StackPanel>
-                </WrapPanel>
+                </StackPanel>
             </Border>
 
-            <TextBlock Grid.Row="1" Text="{Binding Notice}" TextWrapping="Wrap" Margin="32,16,32,0" FontWeight="Medium"
+            <TextBlock Grid.Row="1" Text="{Binding Notice}" TextWrapping="Wrap" Margin="32,14" FontWeight="Medium"
                        IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
             <ScrollViewer Grid.Row="2">
-                <ItemsControl ItemsSource="{Binding Shelves}" Margin="32,28,32,40">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ShelfViewModel">
-                            <StackPanel Margin="0,0,0,36" IsVisible="{Binding HasGames}">
-                                <StackPanel Orientation="Horizontal" Spacing="14">
-                                    <Border Background="{StaticResource ShelfLabel}" CornerRadius="2" Padding="14,4,14,6">
-                                        <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="Bold"
-                                                   Foreground="{StaticResource ShelfLabelInk}"
-                                                   FontFamily="{StaticResource SignFont}" />
-                                    </Border>
-                                    <TextBlock Classes="soft" Text="{Binding CountText}" FontSize="18" VerticalAlignment="Center" />
-                                </StackPanel>
-
-                                <ItemsControl ItemsSource="{Binding VisibleGames}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:GameViewModel">
-                                            <Button Classes="game" AutomationProperties.Name="{Binding Name}"
-                                                    Click="OnGameClick">
-                                                <StackPanel>
-                                                    <Panel Classes="cover">
-                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource CoverText}"
-                                                                   FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
-                                                                   VerticalAlignment="Center" Margin="12" FontSize="18" />
-                                                        <Image Source="{Binding Cover}" Stretch="UniformToFill" />
-                                                    </Panel>
-                                                    <!-- Tiles touch, so these segments join into one shelf per row. -->
-                                                    <Border Height="10" Background="{DynamicResource ShelfEdge}"
-                                                            BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,3" />
-                                                    <StackPanel Margin="13,8,13,10">
-                                                        <TextBlock Classes="name" Text="{Binding Name}" TextWrapping="Wrap"
-                                                                   MaxLines="2" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Classes="soft stat" Text="{Binding PlaytimeText}"
-                                                                   IsVisible="{Binding PlaytimeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                                        <TextBlock Classes="soft stat" Text="{Binding AchievementText}"
-                                                                   IsVisible="{Binding AchievementText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                <StackPanel>
+                    <Button Classes="bare" Command="{Binding OpenGameCommand}" CommandParameter="{Binding Spotlight}"
+                            AutomationProperties.Name="{Binding Spotlight.Name}"
+                            IsVisible="{Binding Spotlight, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Grid Classes="spotlight" Background="{StaticResource CoverBack}" ClipToBounds="True">
+                            <Image Source="{Binding Spotlight.Hero}" Stretch="UniformToFill"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border>
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="75%,0%">
+                                        <GradientStop Offset="0" Color="#F0081420" />
+                                        <GradientStop Offset="0.45" Color="#B0081420" />
+                                        <GradientStop Offset="1" Color="#00081420" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="45,0" Spacing="8" MaxWidth="560">
+                                <TextBlock Text="{Binding SpotlightReason}" Foreground="{StaticResource ShelfLabel}"
+                                           FontSize="20" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Spotlight.Name}" Foreground="{StaticResource CoverText}"
+                                           FontFamily="{StaticResource SignFont}" FontWeight="Bold" FontSize="48"
+                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Spotlight.SortNote}" Foreground="{StaticResource CoverText}" FontSize="20"
+                                           IsVisible="{Binding Spotlight.SortNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBlock Text="{Binding Spotlight.PlaytimeText}" Foreground="{StaticResource CoverText}" FontSize="20"
+                                           IsVisible="{Binding Spotlight.PlaytimeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBlock Text="{Binding Spotlight.AchievementText}" Foreground="{StaticResource CoverText}" FontSize="20"
+                                           IsVisible="{Binding Spotlight.AchievementText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <ProgressBar Classes="achievements" Height="8" Width="320" HorizontalAlignment="Left"
+                                             Background="#60FFFFFF" Maximum="{Binding Spotlight.AchievementTotal}"
+                                             Value="{Binding Spotlight.Unlocked}" IsVisible="{Binding Spotlight.HasProgress}" />
                             </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                        </Grid>
+                    </Button>
+
+                    <ItemsControl ItemsSource="{Binding Shelves}" Margin="32,30,32,40">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ShelfViewModel">
+                                <StackPanel Margin="0,0,0,34">
+                                    <StackPanel Orientation="Horizontal" Spacing="14">
+                                        <Border Background="{StaticResource ShelfLabel}" CornerRadius="3" Padding="14,4,14,6">
+                                            <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="Bold"
+                                                       Foreground="{StaticResource ShelfLabelInk}"
+                                                       FontFamily="{StaticResource SignFont}" />
+                                        </Border>
+                                        <TextBlock Classes="soft" Text="{Binding CountText}" FontSize="18" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <ItemsControl ItemsSource="{Binding VisibleGames}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:GameViewModel">
+                                                <Button Classes="game bare" AutomationProperties.Name="{Binding Name}"
+                                                        Click="OnGameClick">
+                                                    <StackPanel>
+                                                        <Border Classes="box">
+                                                            <Border CornerRadius="4,4,1,1" ClipToBounds="True">
+                                                                <Panel>
+                                                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource CoverText}"
+                                                                               FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
+                                                                               VerticalAlignment="Center" Margin="12" FontSize="18" />
+                                                                    <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                                                                    <Border IsVisible="{Binding IsCompleted}" Background="{StaticResource ShelfLabel}"
+                                                                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                                            CornerRadius="0,0,0,6" Padding="9,3,9,4">
+                                                                        <TextBlock Text="100%" FontWeight="Bold" FontSize="16"
+                                                                                   FontFamily="{StaticResource SignFont}"
+                                                                                   Foreground="{StaticResource ShelfLabelInk}" />
+                                                                    </Border>
+                                                                </Panel>
+                                                            </Border>
+                                                        </Border>
+                                                        <!-- Tiles touch, so these segments join into one shelf per row. -->
+                                                        <Border Height="9" Background="{DynamicResource ShelfEdge}" />
+                                                        <Border Height="9">
+                                                            <Border.Background>
+                                                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                                                    <GradientStop Offset="0" Color="#48081420" />
+                                                                    <GradientStop Offset="1" Color="#00081420" />
+                                                                </LinearGradientBrush>
+                                                            </Border.Background>
+                                                        </Border>
+                                                        <StackPanel Margin="13,3,13,10" Spacing="2">
+                                                            <TextBlock Classes="name" Text="{Binding Name}" TextWrapping="Wrap"
+                                                                       MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Classes="stat" Text="{Binding SortNote}" FontWeight="SemiBold"
+                                                                       IsVisible="{Binding SortNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                            <TextBlock Classes="soft stat" Text="{Binding PlaytimeText}"
+                                                                       IsVisible="{Binding PlaytimeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                            <TextBlock Classes="soft stat" Text="{Binding AchievementText}"
+                                                                       IsVisible="{Binding AchievementText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                            <ProgressBar Classes="achievements" Height="5" Margin="0,4,0,0"
+                                                                         Maximum="{Binding AchievementTotal}" Value="{Binding Unlocked}"
+                                                                         IsVisible="{Binding HasProgress}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </ScrollViewer>
 
             <TextBlock Grid.Row="2" Text="{Binding Message}" FontSize="20" TextWrapping="Wrap" TextAlignment="Center"
@@ -142,36 +248,56 @@
 
         <Panel x:Name="Details" IsVisible="{Binding SelectedGame, Converter={x:Static ObjectConverters.IsNotNull}}"
                KeyboardNavigation.TabNavigation="Cycle">
-            <Border Background="#08121C" Opacity="0.6" PointerPressed="OnScrimPressed" />
-            <Border Background="{DynamicResource Paper}" Width="460" HorizontalAlignment="Right">
+            <Border Background="#08121C" Opacity="0.7" PointerPressed="OnScrimPressed" />
+            <Border Background="{DynamicResource Paper}" CornerRadius="10" ClipToBounds="True"
+                    MaxWidth="960" Margin="32" VerticalAlignment="Center">
                 <Grid RowDefinitions="*,Auto">
                     <ScrollViewer>
                         <StackPanel>
-                            <Image Source="{Binding SelectedGame.Header}" Stretch="Uniform" />
-                            <StackPanel Margin="28,24" Spacing="14">
-                                <TextBlock Classes="title" Text="{Binding SelectedGame.Name}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding SelectedGame.PlaytimeText}" FontSize="20" FontWeight="SemiBold"
-                                           IsVisible="{Binding SelectedGame.PlaytimeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                <StackPanel Spacing="8"
-                                            IsVisible="{Binding SelectedGame.AchievementText, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                    <TextBlock Text="{Binding SelectedGame.AchievementText}" FontSize="20" FontWeight="SemiBold" />
-                                    <ProgressBar Height="10" Maximum="{Binding SelectedGame.AchievementTotal}"
-                                                 Value="{Binding SelectedGame.Unlocked}" IsVisible="{Binding SelectedGame.HasProgress}"
-                                                 Foreground="{StaticResource ShelfLabel}" Background="{DynamicResource Line}"
-                                                 AutomationProperties.Name="Achievements unlocked" />
+                            <Border Height="260" ClipToBounds="True" Background="{StaticResource CoverBack}">
+                                <Image Source="{Binding SelectedGame.Hero}" Stretch="UniformToFill"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="30" Margin="36,0,36,24">
+                                <!-- The box overlaps the artwork above it. -->
+                                <Border Width="190" Height="285" Margin="0,-90,0,0" VerticalAlignment="Top" CornerRadius="4"
+                                        Background="{StaticResource CoverBack}" BoxShadow="0 8 20 0 #70081420">
+                                    <Border CornerRadius="4" ClipToBounds="True">
+                                        <Image Source="{Binding SelectedGame.Cover}" Stretch="UniformToFill" />
+                                    </Border>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="0,22,0,0" Spacing="14">
+                                    <TextBlock Classes="title" FontSize="38" Text="{Binding SelectedGame.Name}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding SelectedGame.PlaytimeText}" FontSize="20" FontWeight="SemiBold"
+                                               IsVisible="{Binding SelectedGame.PlaytimeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <StackPanel Spacing="8"
+                                                IsVisible="{Binding SelectedGame.AchievementText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <TextBlock Text="{Binding SelectedGame.AchievementText}" FontSize="20" FontWeight="SemiBold" />
+                                        <ProgressBar Classes="achievements" Height="10" Maximum="{Binding SelectedGame.AchievementTotal}"
+                                                     Value="{Binding SelectedGame.Unlocked}" IsVisible="{Binding SelectedGame.HasProgress}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding SelectedGame.Description}" TextWrapping="Wrap"
+                                               FontSize="19" LineHeight="28" />
+                                    <StackPanel Classes="facts" Spacing="5">
+                                        <TextBlock Classes="soft" Text="{Binding SelectedGame.MadeByText}"
+                                                   IsVisible="{Binding SelectedGame.MadeByText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <TextBlock Classes="soft" Text="{Binding SelectedGame.ReleasedText, StringFormat='Released {0}'}"
+                                                   IsVisible="{Binding SelectedGame.ReleasedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <TextBlock Classes="soft" Text="{Binding SelectedGame.ReviewText}"
+                                                   IsVisible="{Binding SelectedGame.ReviewText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <TextBlock Classes="soft" Text="{Binding SelectedGame.GenresText}"
+                                                   IsVisible="{Binding SelectedGame.GenresText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="soft" Text="{Binding SelectedGame.PlayersText}"
+                                                   IsVisible="{Binding SelectedGame.PlayersText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
                                 </StackPanel>
-                                <TextBlock Text="{Binding SelectedGame.Description}" TextWrapping="Wrap"
-                                           FontSize="19" LineHeight="28" />
-                                <TextBlock Classes="soft" TextWrapping="Wrap" FontSize="17"
-                                           Text="{Binding SelectedGame.Developer, StringFormat='Made by {0}'}"
-                                           IsVisible="{Binding SelectedGame.Developer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </ScrollViewer>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="28,16">
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="36,12,36,20">
+                        <Button Classes="action quiet" Content="Hide this game" Command="{Binding HideGameCommand}" />
                         <Button x:Name="CloseButton" Classes="action accent" Content="Close"
                                 Command="{Binding CloseGameCommand}" />
-                        <Button Classes="action" Content="Hide this game" Command="{Binding HideGameCommand}" />
                     </StackPanel>
                 </Grid>
             </Border>

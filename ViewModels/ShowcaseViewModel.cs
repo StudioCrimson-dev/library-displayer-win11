@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -12,24 +13,42 @@ using LibraryDisplayer.Services;
 namespace LibraryDisplayer.ViewModels;
 
 /// <summary>The screen shown to an audience. It only ever knows about the chosen collections and wishlist.</summary>
-public partial class ShowcaseViewModel(
-    AppSettings settings, SteamWebApi api, AppearanceViewModel appearance, Action chooseCollections) : ViewModelBase
+public partial class ShowcaseViewModel : ViewModelBase
 {
-    public AppearanceViewModel Appearance => appearance;
-
+    private readonly AppSettings _settings;
+    private readonly SteamWebApi _api;
+    private readonly Action _chooseCollections;
     private readonly CancellationTokenSource _closed = new();
+    private List<(string Name, List<GameViewModel> Games)> _collections = [];
+
+    public ShowcaseViewModel(
+        AppSettings settings, SteamWebApi api, AppearanceViewModel appearance, Action chooseCollections)
+    {
+        _settings = settings;
+        _api = api;
+        _chooseCollections = chooseCollections;
+        Appearance = appearance;
+        Filter.Changed += Arrange;
+    }
+
+    public AppearanceViewModel Appearance { get; }
+    public GameFilter Filter { get; } = new();
 
     [ObservableProperty]
     public partial IReadOnlyList<ShelfViewModel> Shelves { get; private set; } = [];
 
+    /// <summary>The top game for the current sort, shown large above the shelves.</summary>
     [ObservableProperty]
-    public partial string Search { get; set; } = "";
+    public partial GameViewModel? Spotlight { get; private set; }
 
     [ObservableProperty]
-    public partial bool MostPlayedFirst { get; set; }
+    public partial string? SpotlightReason { get; private set; }
 
     [ObservableProperty]
-    public partial bool HasPlaytimes { get; private set; }
+    public partial string? Summary { get; private set; }
+
+    [ObservableProperty]
+    public partial string? ResultText { get; private set; }
 
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
@@ -44,9 +63,6 @@ public partial class ShowcaseViewModel(
 
     [ObservableProperty]
     public partial GameViewModel? SelectedGame { get; private set; }
-
-    partial void OnSearchChanged(string value) => Arrange();
-    partial void OnMostPlayedFirstChanged(bool value) => Arrange();
 
     [RelayCommand]
     private async Task RefreshAsync()
@@ -79,14 +95,14 @@ public partial class ShowcaseViewModel(
     private async Task LoadAsync(CancellationToken ct)
     {
         var library = await Task.Run(SteamLocalLibrary.Load, ct);
-        var chosen = library.Collections.Where(c => settings.SelectedCollectionIds.Contains(c.Id)).ToList();
+        var chosen = library.Collections.Where(c => _settings.SelectedCollectionIds.Contains(c.Id)).ToList();
         var sources = chosen.Select(c => (c.Name, c.AppIds)).ToList();
         var wishlistFromCache = false;
-        if (settings.ShowWishlist)
+        if (_settings.ShowWishlist)
         {
             try
             {
-                (var wishlist, wishlistFromCache) = await api.GetWishlistAsync(library.SteamId, ct);
+                (var wishlist, wishlistFromCache) = await _api.GetWishlistAsync(library.SteamId, ct);
                 if (wishlist.Count > 0)
                     sources.Add(("My wishlist", wishlist));
                 else
@@ -98,25 +114,25 @@ public partial class ShowcaseViewModel(
             }
         }
 
-        var appIds = sources.SelectMany(s => s.AppIds).Except(settings.HiddenAppIds).ToList();
+        var appIds = sources.SelectMany(s => s.AppIds).Except(_settings.HiddenAppIds).ToList();
         if (appIds.Count == 0)
         {
             ShowProblem("There are no games to show from what you chose. Select Choose collections to change it.");
             return;
         }
 
-        var (details, fromCache) = await api.GetGamesAsync(appIds, ct);
+        var (details, fromCache) = await _api.GetGamesAsync(appIds, ct);
         if (fromCache || wishlistFromCache)
             AddNotice("Steam couldn't be reached, so this is the last saved copy.");
-        if (settings.HideAdultGames)
+        if (_settings.HideAdultGames)
             details = details.Where(d => !d.Value.IsAdult).ToDictionary();
 
         Dictionary<uint, int>? playtimes = null;
-        if (settings.ApiKey.Length > 0 && !fromCache && details.Count > 0)
+        if (_settings.ApiKey.Length > 0 && !fromCache && details.Count > 0)
         {
             try
             {
-                playtimes = await api.GetPlaytimesAsync(library.SteamId, settings.ApiKey, details.Keys, ct);
+                playtimes = await _api.GetPlaytimesAsync(library.SteamId, _settings.ApiKey, details.Keys, ct);
             }
             catch (SteamKeyException)
             {
@@ -131,51 +147,109 @@ public partial class ShowcaseViewModel(
         var games = details.ToDictionary(
             d => d.Key,
             d => new GameViewModel(
-                d.Value, playtimes is not null && playtimes.TryGetValue(d.Key, out var m) ? m : null, api));
+                d.Value, playtimes is not null && playtimes.TryGetValue(d.Key, out var m) ? m : null, _api));
 
         SelectedGame = null;
-        HasPlaytimes = playtimes is { Count: > 0 };
-        MostPlayedFirst &= HasPlaytimes;
-        Shelves = sources
-            .Select(s => new ShelfViewModel(s.Name, s.AppIds.Where(games.ContainsKey).Select(id => games[id]).ToList()))
-            .Where(s => s.HasGames)
+        foreach (var (id, achievements) in _api.GetSavedAchievements(library.SteamId))
+            if (games.TryGetValue(id, out var game))
+                game.Achievements = achievements;
+        _collections = sources
+            .Select(s => (s.Name, s.AppIds.Where(games.ContainsKey).Select(id => games[id]).ToList()))
             .ToList();
-        Arrange();
+        Filter.SetGames(games.Values, playtimes is { Count: > 0 });
 
         IsLoading = false;
         var owned = chosen.SelectMany(c => c.AppIds).ToHashSet();
         await Task.WhenAll(
             Task.WhenAll(games.Values.Select(g => g.LoadCoverAsync(ct))),
-            api.LoadAchievementsAsync(
-                library.SteamId, settings.ApiKey, games.Keys, owned, (id, a) => games[id].Achievements = a, ct));
+            LoadAchievementsAsync());
+
+        async Task LoadAchievementsAsync()
+        {
+            await _api.LoadAchievementsAsync(
+                library.SteamId, _settings.ApiKey, games.Keys, owned, (id, a) => games[id].Achievements = a, ct);
+            Arrange(); // Once at the end, so games don't jump around while counts arrive.
+        }
     }
 
     private void Arrange()
     {
-        foreach (var shelf in Shelves)
-            shelf.Arrange((Search ?? "").Trim(), MostPlayedFirst);
+        var all = _collections.SelectMany(c => c.Games).Distinct().ToList();
+        var matches = Filter.Apply(all);
+        foreach (var game in all)
+            game.SortNote = Filter.Sort?.Note?.Invoke(game);
 
-        Message = Shelves.Any(s => s.HasGames) ? null
-            : Search?.Trim().Length > 0 ? "No games match your search."
+        var shelves = Filter.GroupByCollection
+            ? _collections.Select(c => new ShelfViewModel(c.Name, Filter.Apply(c.Games)))
+            : [new ShelfViewModel("All games", matches)];
+        Shelves = shelves.Where(s => s.VisibleGames.Count > 0).ToList();
+
+        Summary = Summarize(all);
+        ResultText = Filter.IsFiltering ? $"{matches.Count} of {Format.GameCount(all.Count)}" : null;
+        Message = matches.Count > 0 ? null
+            : Filter.IsFiltering ? "No games match. Try clearing the filters."
             : "There are no games to show from what you chose.";
+        ChooseSpotlight(matches);
+    }
+
+    private void ChooseSpotlight(IReadOnlyList<GameViewModel> matches)
+    {
+        // Sorting by name has no meaningful winner, so feature the most achievements instead.
+        SortOption?[] reasons = [Filter.Sort, GameFilter.ByAchievements, GameFilter.ByReviews];
+        foreach (var reason in reasons)
+        {
+            if (reason?.Rank is not { } rank
+                || matches.MaxBy(g => rank(g) ?? double.MinValue) is not { } best
+                || rank(best) is null or 0
+                || best.IsSuggestive)
+                continue;
+            Spotlight = best;
+            SpotlightReason = reason.Text;
+            _ = LoadHeroAsync(Spotlight);
+            return;
+        }
+
+        Spotlight = null;
+    }
+
+    private static string? Summarize(IReadOnlyCollection<GameViewModel> games)
+    {
+        if (games.Count == 0)
+            return null;
+
+        var unlocked = games.Sum(g => g.Unlocked);
+        var completed = games.Count(g => g.IsCompleted);
+        var text = Format.GameCount(games.Count);
+        if (unlocked > 0)
+            text += string.Create(CultureInfo.InvariantCulture, $", {unlocked:N0} achievements unlocked");
+        if (completed > 0)
+            text += $", {completed} completed";
+        return text;
     }
 
     private void AddNotice(string notice) => Notice = Notice is null ? notice : $"{Notice} {notice}";
 
     private void ShowProblem(string message)
     {
+        _collections = [];
         Shelves = [];
-        SelectedGame = null;
+        Spotlight = SelectedGame = null;
+        Summary = ResultText = null;
         Message = message;
     }
 
     [RelayCommand]
-    private async Task OpenGameAsync(GameViewModel game)
+    private Task OpenGameAsync(GameViewModel game)
     {
         SelectedGame = game;
+        return LoadHeroAsync(game);
+    }
+
+    private async Task LoadHeroAsync(GameViewModel game)
+    {
         try
         {
-            await game.LoadHeaderAsync(_closed.Token);
+            await game.LoadHeroAsync(_closed.Token);
         }
         catch (OperationCanceledException)
         {
@@ -193,14 +267,14 @@ public partial class ShowcaseViewModel(
             return;
 
         SelectedGame = null;
-        settings.HiddenAppIds.Add(game.AppId);
-        foreach (var shelf in Shelves)
-            shelf.Remove(game);
+        _settings.HiddenAppIds.Add(game.AppId);
+        foreach (var (_, games) in _collections)
+            games.Remove(game);
         Arrange();
 
         try
         {
-            settings.Save();
+            _settings.Save();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -212,6 +286,6 @@ public partial class ShowcaseViewModel(
     private void ChooseCollections()
     {
         _closed.Cancel();
-        chooseCollections();
+        _chooseCollections();
     }
 }
