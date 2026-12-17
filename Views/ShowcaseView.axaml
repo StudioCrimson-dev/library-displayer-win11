@@ -1,0 +1,180 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LibraryDisplayer.ViewModels"
+             x:Class="LibraryDisplayer.Views.ShowcaseView"
+             x:DataType="vm:ShowcaseViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button.game">
+            <Setter Property="Width" Value="190" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.game:pointerover /template/ ContentPresenter, Button.game:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Panel.cover">
+            <Setter Property="Height" Value="246" />
+            <Setter Property="Margin" Value="13,22,13,0" />
+            <Setter Property="Background" Value="{StaticResource CoverBack}" />
+        </Style>
+        <Style Selector="Button.game:pointerover TextBlock.name">
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
+        <Style Selector="TextBlock.name">
+            <Setter Property="FontFamily" Value="{StaticResource SignFont}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="17" />
+        </Style>
+
+        <Style Selector="TextBlock.stat">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!-- Larger covers in full screen, so they read from the back of a room. -->
+        <Style Selector=":is(UserControl).large Button.game">
+            <Setter Property="Width" Value="250" />
+        </Style>
+        <Style Selector=":is(UserControl).large Panel.cover">
+            <Setter Property="Height" Value="336" />
+        </Style>
+        <Style Selector=":is(UserControl).large TextBlock.stat">
+            <Setter Property="FontSize" Value="19" />
+        </Style>
+        <Style Selector=":is(UserControl).large TextBlock.name">
+            <Setter Property="FontSize" Value="22" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <Grid RowDefinitions="Auto,Auto,*">
+            <Border Background="{DynamicResource Paper}" Padding="32,14">
+                <WrapPanel ItemSpacing="24" LineSpacing="10">
+                    <TextBlock Classes="title" Text="My Steam games" VerticalAlignment="Center" />
+                    <TextBox Width="240"
+                             VerticalAlignment="Center" Text="{Binding Search}" PlaceholderText="Search games"
+                             AutomationProperties.Name="Search games" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <ToggleButton Content="Most played first" Padding="16,9" FontWeight="Medium"
+                                      IsChecked="{Binding MostPlayedFirst}" IsVisible="{Binding HasPlaytimes}" />
+                        <Button Classes="action" Content="Choose collections" Command="{Binding ChooseCollectionsCommand}" />
+                        <Button Classes="action" Content="Refresh" Command="{Binding RefreshCommand}" />
+                        <Button Classes="action" Content="{Binding Appearance.SwitchText}"
+                                Command="{Binding Appearance.SwitchCommand}" />
+                        <Button Classes="action accent" x:Name="FullScreenButton" Content="Full screen"
+                                Click="OnFullScreenClick" ToolTip.Tip="F11" />
+                    </StackPanel>
+                </WrapPanel>
+            </Border>
+
+            <TextBlock Grid.Row="1" Text="{Binding Notice}" TextWrapping="Wrap" Margin="32,16,32,0" FontWeight="Medium"
+                       IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+            <ScrollViewer Grid.Row="2">
+                <ItemsControl ItemsSource="{Binding Shelves}" Margin="32,28,32,40">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ShelfViewModel">
+                            <StackPanel Margin="0,0,0,36" IsVisible="{Binding HasGames}">
+                                <StackPanel Orientation="Horizontal" Spacing="14">
+                                    <Border Background="{StaticResource ShelfLabel}" CornerRadius="2" Padding="14,4,14,6">
+                                        <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="Bold"
+                                                   Foreground="{StaticResource ShelfLabelInk}"
+                                                   FontFamily="{StaticResource SignFont}" />
+                                    </Border>
+                                    <TextBlock Classes="soft" Text="{Binding CountText}" FontSize="18" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding VisibleGames}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:GameViewModel">
+                                            <Button Classes="game" AutomationProperties.Name="{Binding Name}"
+                                                    Click="OnGameClick">
+                                                <StackPanel>
+                                                    <Panel Classes="cover">
+                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource CoverText}"
+                                                                   FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
+                                                                   VerticalAlignment="Center" Margin="12" FontSize="18" />
+                                                        <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                                                    </Panel>
+                                                    <!-- Tiles touch, so these segments join into one shelf per row. -->
+                                                    <Border Height="10" Background="{DynamicResource ShelfEdge}"
+                                                            BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,3" />
+                                                    <StackPanel Margin="13,8,13,10">
+                                                        <TextBlock Classes="name" Text="{Binding Name}" TextWrapping="Wrap"
+                                                                   MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Classes="soft stat" Text="{Binding PlaytimeText}"
+                                                                   IsVisible="{Binding PlaytimeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                        <TextBlock Classes="soft stat" Text="{Binding AchievementText}"
+                                                                   IsVisible="{Binding AchievementText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <TextBlock Grid.Row="2" Text="{Binding Message}" FontSize="20" TextWrapping="Wrap" TextAlignment="Center"
+                       MaxWidth="560" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32" />
+
+            <StackPanel Grid.Row="2" IsVisible="{Binding IsLoading}" Spacing="14" Width="260"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="Loading games from Steam" FontSize="20" TextAlignment="Center" />
+                <ProgressBar IsIndeterminate="{Binding IsLoading}" />
+            </StackPanel>
+        </Grid>
+
+        <Panel x:Name="Details" IsVisible="{Binding SelectedGame, Converter={x:Static ObjectConverters.IsNotNull}}"
+               KeyboardNavigation.TabNavigation="Cycle">
+            <Border Background="#08121C" Opacity="0.6" PointerPressed="OnScrimPressed" />
+            <Border Background="{DynamicResource Paper}" Width="460" HorizontalAlignment="Right">
+                <Grid RowDefinitions="*,Auto">
+                    <ScrollViewer>
+                        <StackPanel>
+                            <Image Source="{Binding SelectedGame.Header}" Stretch="Uniform" />
+                            <StackPanel Margin="28,24" Spacing="14">
+                                <TextBlock Classes="title" Text="{Binding SelectedGame.Name}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SelectedGame.PlaytimeText}" FontSize="20" FontWeight="SemiBold"
+                                           IsVisible="{Binding SelectedGame.PlaytimeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding SelectedGame.AchievementText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <TextBlock Text="{Binding SelectedGame.AchievementText}" FontSize="20" FontWeight="SemiBold" />
+                                    <ProgressBar Height="10" Maximum="{Binding SelectedGame.AchievementTotal}"
+                                                 Value="{Binding SelectedGame.Unlocked}" IsVisible="{Binding SelectedGame.HasProgress}"
+                                                 Foreground="{StaticResource ShelfLabel}" Background="{DynamicResource Line}"
+                                                 AutomationProperties.Name="Achievements unlocked" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding SelectedGame.Description}" TextWrapping="Wrap"
+                                           FontSize="19" LineHeight="28" />
+                                <TextBlock Classes="soft" TextWrapping="Wrap" FontSize="17"
+                                           Text="{Binding SelectedGame.Developer, StringFormat='Made by {0}'}"
+                                           IsVisible="{Binding SelectedGame.Developer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="28,16">
+                        <Button x:Name="CloseButton" Classes="action accent" Content="Close"
+                                Command="{Binding CloseGameCommand}" />
+                        <Button Classes="action" Content="Hide this game" Command="{Binding HideGameCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Panel>
+    </Panel>
+</UserControl>

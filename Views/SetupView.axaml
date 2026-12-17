@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LibraryDisplayer.ViewModels"
+             x:Class="LibraryDisplayer.Views.SetupView"
+             x:DataType="vm:SetupViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="CheckBox.collection">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="0,4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="18" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer>
+            <StackPanel MaxWidth="680" Margin="32,40" Spacing="28">
+                <StackPanel Spacing="8">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="action" Content="{Binding Appearance.SwitchText}"
+                                Command="{Binding Appearance.SwitchCommand}" />
+                        <TextBlock Classes="title" Text="Choose what to show" />
+                    </DockPanel>
+                    <TextBlock Classes="soft" TextWrapping="Wrap"
+                               Text="Only the collections you select will appear. This page lists all your collection names, so finish here before you share your screen." />
+                </StackPanel>
+
+                <StackPanel Spacing="12" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" FontWeight="Medium" />
+                    <Button Classes="action" Content="Try again" Command="{Binding LoadCollectionsCommand}" />
+                </StackPanel>
+
+                <Border Background="{DynamicResource Paper}" CornerRadius="4" Padding="16,8"
+                        IsVisible="{Binding Collections.Count}">
+                    <ItemsControl ItemsSource="{Binding Collections}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CollectionChoice">
+                                <CheckBox Classes="collection" IsChecked="{Binding IsSelected}"
+                                          AutomationProperties.Name="{Binding Name}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Classes="soft" FontSize="16" VerticalAlignment="Center"
+                                                   Text="{Binding CountText}" />
+                                        <TextBlock Text="{Binding Name}" FontWeight="Medium"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
+                                    </DockPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <StackPanel Spacing="4">
+                    <CheckBox IsChecked="{Binding ShowWishlist}" FontWeight="Medium" Content="Display wishlist" />
+                    <TextBlock Classes="soft" TextWrapping="Wrap" Margin="28,0,0,0"
+                               Text="Adds a shelf with every game on your Steam wishlist." />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <CheckBox IsChecked="{Binding HideAdultGames}" FontWeight="Medium"
+                              Content="Leave out games with adult sexual content" />
+                    <TextBlock Classes="soft" TextWrapping="Wrap" Margin="28,0,0,0"
+                               Text="Uses Steam's own content flags, which can miss some games." />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="16"
+                            IsVisible="{Binding HiddenGamesText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding HiddenGamesText}" VerticalAlignment="Center" />
+                    <Button Classes="action" Content="Stop hiding them" Command="{Binding UnhideGamesCommand}" />
+                </StackPanel>
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Steam Web API key (optional)" FontWeight="SemiBold" />
+                    <TextBlock Classes="soft" TextWrapping="Wrap"
+                               Text="Adds your playtimes and sorting by most played. The key is saved only on this computer." />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBox Text="{Binding ApiKey}" PasswordChar="•" PlaceholderText="Paste your key"
+                                 AutomationProperties.Name="Steam Web API key" />
+                        <HyperlinkButton Grid.Column="1" Content="Get a key from Steam"
+                                         NavigateUri="https://steamcommunity.com/dev/apikey" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Background="{DynamicResource Paper}" Padding="32,16">
+            <DockPanel MaxWidth="680">
+                <Button DockPanel.Dock="Right" Classes="action accent" Content="Show my games"
+                        Command="{Binding ShowGamesCommand}" />
+                <TextBlock Text="{Binding SelectionText}" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

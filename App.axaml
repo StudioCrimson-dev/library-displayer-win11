@@ -1,0 +1,100 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:LibraryDisplayer"
+             x:Class="LibraryDisplayer.App"
+             Name="Library Displayer"
+             RequestedThemeVariant="Light">
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Light is the default: dark screens wash out on a projector in a lit room. -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="Wall" Color="#D9E4EA" />
+                    <SolidColorBrush x:Key="Paper" Color="#F7FAFB" />
+                    <SolidColorBrush x:Key="Ink" Color="#12263A" />
+                    <SolidColorBrush x:Key="SoftInk" Color="#43586A" />
+                    <SolidColorBrush x:Key="ShelfEdge" Color="#F7FAFB" />
+                    <SolidColorBrush x:Key="Line" Color="#B4C5CF" />
+                    <SolidColorBrush x:Key="ButtonBackground" Color="#CBDAE3" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#B9CCD8" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#A9BFCD" />
+                    <SolidColorBrush x:Key="ButtonForeground" Color="#12263A" />
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#12263A" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#12263A" />
+                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="#CBDAE3" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#B9CCD8" />
+                    <SolidColorBrush x:Key="ToggleButtonForeground" Color="#12263A" />
+                    <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#1D5A96" />
+                    <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#1D5A96" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#43586A" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#43586A" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#43586A" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="Wall" Color="#13202D" />
+                    <SolidColorBrush x:Key="Paper" Color="#1D2F40" />
+                    <SolidColorBrush x:Key="Ink" Color="#EAF1F5" />
+                    <SolidColorBrush x:Key="SoftInk" Color="#A9BDCB" />
+                    <SolidColorBrush x:Key="ShelfEdge" Color="#8FA6B5" />
+                    <SolidColorBrush x:Key="Line" Color="#4A6479" />
+                    <SolidColorBrush x:Key="ButtonBackground" Color="#33495D" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3F586F" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2A3E50" />
+                    <SolidColorBrush x:Key="ButtonForeground" Color="#EAF1F5" />
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#EAF1F5" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#EAF1F5" />
+                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="#33495D" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#3F586F" />
+                    <SolidColorBrush x:Key="ToggleButtonForeground" Color="#EAF1F5" />
+                    <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#8FC1F0" />
+                    <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#8FC1F0" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#A9BDCB" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#A9BDCB" />
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#A9BDCB" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- The same in both modes. -->
+            <SolidColorBrush x:Key="ShelfLabel" Color="#FFC83D" />
+            <SolidColorBrush x:Key="ShelfLabelInk" Color="#12263A" />
+            <SolidColorBrush x:Key="CoverBack" Color="#2A4259" />
+            <SolidColorBrush x:Key="CoverText" Color="#F7FAFB" />
+
+            <FontFamily x:Key="BodyFont">avares://LibraryDisplayer/Assets/Fonts#Barlow</FontFamily>
+            <FontFamily x:Key="SignFont">avares://LibraryDisplayer/Assets/Fonts#Barlow Semi Condensed</FontFamily>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#1D5A96" />
+                <ColorPaletteResources x:Key="Dark" Accent="#2F74B5" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+
+        <Style Selector="Window">
+            <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Wall}" />
+        </Style>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontFamily" Value="{StaticResource SignFont}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="34" />
+        </Style>
+        <Style Selector="TextBlock.soft">
+            <Setter Property="Foreground" Value="{DynamicResource SoftInk}" />
+        </Style>
+        <Style Selector="Button.action">
+            <Setter Property="Padding" Value="16,9" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+    </Application.Styles>
+</Application>

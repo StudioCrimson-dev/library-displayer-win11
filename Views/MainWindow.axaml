@@ -1,0 +1,12 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LibraryDisplayer.ViewModels"
+        x:Class="LibraryDisplayer.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/icon.ico"
+        Title="Library Displayer"
+        Width="1280" Height="800"
+        MinWidth="720" MinHeight="520">
+
+    <ContentControl Content="{Binding CurrentPage}" />
+</Window>
