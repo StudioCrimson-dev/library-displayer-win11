@@ -106,3 +106,21 @@ The app code is shared with the main repository. Only these files differ for Win
 - `build.ps1`, `installer/`, `.github/workflows/build.yml`, and this README
 
 To bring in new features, copy the other changed files across from the main repository.
+
+## License
+
+Copyright (C) 2026 StudioCrimson
+
+Library Displayer is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+Library Displayer is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with Library Displayer.
+If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
+
+The Barlow fonts in `Assets/Fonts` are not covered by this license. They are used under the
+SIL Open Font License 1.1; see `Assets/Fonts/OFL.txt`.
