@@ -6,6 +6,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, such as 1.0.0. Leave empty to only build.'
+        required: false
+        default: ''
 
 permissions:
   contents: write # to publish releases from tags
@@ -30,8 +35,11 @@ jobs:
       - name: Pick version
         id: version
         shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          elseif ($env:INPUT_VERSION) { $v = $env:INPUT_VERSION.TrimStart('v') }
           else { $v = "1.0.0-ci.$env:GITHUB_RUN_NUMBER" }
           "value=$v" >> $env:GITHUB_OUTPUT
 
@@ -61,7 +69,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || inputs.version
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -73,8 +81,11 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="v${INPUT_VERSION#v}"; fi
+          gh release create "$tag" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Library Displayer ${GITHUB_REF_NAME#v}" \
+            --target "$GITHUB_SHA" \
+            --title "Library Displayer ${tag#v}" \
             --generate-notes

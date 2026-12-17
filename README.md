@@ -87,12 +87,12 @@ To make the exe, the portable zip and, if [Inno Setup 6](https://jrsoftware.org/
 ## Making a release
 
 Every push to `main` is built by GitHub Actions; the files are attached to the run as artifacts.
-To publish a release on the Releases page, push a version tag:
+To publish them on the Releases page:
 
-```powershell
-git tag v1.0.0
-git push origin v1.0.0
-```
+1. Open the **Actions** tab, then **Build Windows app**.
+2. Select **Run workflow**, enter a version such as `1.0.0`, and select **Run workflow**.
+
+Pushing a tag such as `v1.0.0` does the same.
 
 ## Keeping up with the main repository
 
